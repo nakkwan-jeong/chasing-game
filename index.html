@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hard Moving Target Game</title>
+
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: #111;
+        color: white;
+        font-family: Arial;
+        touch-action: manipulation;
+    }
+
+    #gameArea {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+    }
+
+    .target {
+        position: absolute;
+        border-radius: 50%;
+        cursor: pointer;
+    }
+
+    .real {
+        background: lime;
+        box-shadow: 0 0 15px lime;
+    }
+
+    .fake {
+        background: red;
+        box-shadow: 0 0 10px red;
+    }
+
+    #ui {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        font-size: 16px;
+        line-height: 1.6;
+        background: rgba(0,0,0,0.4);
+        padding: 10px;
+        border-radius: 10px;
+    }
+
+    #startBtn {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 20px 30px;
+        font-size: 22px;
+        border-radius: 10px;
+        border: none;
+        background: lime;
+        color: black;
+        font-weight: bold;
+    }
+</style>
+</head>
+
+<body>
+
+<div id="gameArea"></div>
+
+<div id="ui">
+    점수: <span id="score">0</span><br>
+    시간: <span id="time">30</span><br>
+    콤보: <span id="combo">0</span><br>
+    정확도: <span id="accuracy">0%</span>
+</div>
+
+<button id="startBtn">START</button>
+
+<script>
+const gameArea = document.getElementById('gameArea');
+
+let score = 0;
+let time = 30;
+let combo = 0;
+let hits = 0;
+let totalClicks = 0;
+
+let speed = 2;     // 이동 속도
+let size = 80;
+
+let currentTarget = null;
+let moveInterval;
+let timerInterval;
+
+function updateUI() {
+    document.getElementById('score').textContent = score;
+    document.getElementById('time').textContent = time;
+    document.getElementById('combo').textContent = combo;
+
+    let acc = totalClicks === 0 ? 0 : Math.floor((hits / totalClicks) * 100);
+    document.getElementById('accuracy').textContent = acc + "%";
+}
+
+function spawnTarget() {
+    if (currentTarget) currentTarget.remove();
+
+    const isFake = Math.random() < 0.35;
+
+    const target = document.createElement('div');
+    target.classList.add('target', isFake ? 'fake' : 'real');
+
+    size = Math.max(25, size - 0.5);
+
+    target.style.width = size + "px";
+    target.style.height = size + "px";
+
+    let x = Math.random() * (window.innerWidth - size);
+    let y = Math.random() * (window.innerHeight - size);
+
+    target.style.left = x + "px";
+    target.style.top = y + "px";
+
+    // 이동 방향
+    let dx = (Math.random() * 2 - 1) * speed;
+    let dy = (Math.random() * 2 - 1) * speed;
+
+    moveInterval = setInterval(() => {
+        x += dx;
+        y += dy;
+
+        // 벽 반사
+        if (x <= 0 || x >= window.innerWidth - size) dx *= -1;
+        if (y <= 0 || y >= window.innerHeight - size) dy *= -1;
+
+        target.style.left = x + "px";
+        target.style.top = y + "px";
+    }, 16);
+
+    target.onclick = () => {
+        totalClicks++;
+
+        if (isFake) {
+            score -= 50;
+            combo = 0;
+            flash("red");
+        } else {
+            hits++;
+            combo++;
+            score += combo * 10;
+            flash("lime");
+        }
+
+        clearInterval(moveInterval);
+
+        // 난이도 증가
+        speed += 0.2;
+
+        updateUI();
+        spawnTarget();
+    };
+
+    gameArea.appendChild(target);
+    currentTarget = target;
+}
+
+function flash(color) {
+    gameArea.style.background = color;
+    setTimeout(() => gameArea.style.background = "#111", 60);
+}
+
+function startGame() {
+    score = 0;
+    time = 30;
+    combo = 0;
+    hits = 0;
+    totalClicks = 0;
+    speed = 2;
+    size = 80;
+
+    document.getElementById('startBtn').style.display = "none";
+
+    updateUI();
+    spawnTarget();
+
+    timerInterval = setInterval(() => {
+        time--;
+        updateUI();
+
+        if (time <= 0) endGame();
+    }, 1000);
+}
+
+function endGame() {
+    clearInterval(timerInterval);
+    clearInterval(moveInterval);
+    if (currentTarget) currentTarget.remove();
+
+    alert(`게임 종료!\n점수: ${score}`);
+
+    document.getElementById('startBtn').style.display = "block";
+}
+
+document.getElementById('startBtn').onclick = startGame;
+</script>
+
+</body>
+</html>
